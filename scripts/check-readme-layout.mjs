@@ -1,20 +1,12 @@
 #!/usr/bin/env node
 // Rendered-layout check at phone width (375 px): nothing scrolls sideways, the belts section stays short.
 // Usage: node scripts/check-readme-layout.mjs <rendered.html>   (from scripts/render-readme.sh)
-// shortcut: Playwright is resolved from PLAYWRIGHT_MODULE or the npx cache; move to a devDependency when package.json exists (#3).
-import { createRequire } from "node:module";
-import { readdirSync, existsSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { chromium } from "playwright";
 
 const html = resolve(process.argv[2] ?? "");
 if (!existsSync(html)) { console.error("FAIL: rendered HTML not found; run scripts/render-readme.sh first"); process.exit(1); }
-let mod = process.env.PLAYWRIGHT_MODULE;
-if (!mod) {
-  const base = `${process.env.HOME}/.npm/_npx`;
-  for (const d of existsSync(base) ? readdirSync(base) : []) if (existsSync(`${base}/${d}/node_modules/playwright`)) mod = `${base}/${d}/node_modules/playwright`;
-}
-if (!mod) { console.error("FAIL: Playwright not found; set PLAYWRIGHT_MODULE"); process.exit(1); }
-const { chromium } = createRequire(import.meta.url)(mod);
 
 const fails = [];
 const browser = await chromium.launch();
