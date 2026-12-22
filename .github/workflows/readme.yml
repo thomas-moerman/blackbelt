@@ -1,0 +1,34 @@
+name: readme
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node scripts/check-readme.mjs
+      - run: node scripts/check-readme-r2.mjs
+      - run: node scripts/check-readme-r3.mjs
+      - run: npm ci --ignore-scripts
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Phone layout
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          scripts/render-readme.sh "$GITHUB_SHA" "$RUNNER_TEMP/r.html"
+          node scripts/check-readme-layout.mjs "$RUNNER_TEMP/r.html"
